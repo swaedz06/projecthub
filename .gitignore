@@ -1,0 +1,64 @@
+# ==========================================
+# ProjectHub - Git Ignore Configuration
+# ==========================================
+
+# 1. Environment & Secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+client_secret.json
+*.pem
+*.key
+*.cert
+*.pfx
+
+# 2. Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# 3. Production Builds & Compiled Output
+dist/
+build/
+.cache/
+.temp/
+.tmp/
+*.tsbuildinfo
+.eslintcache
+
+# 4. Databases & Migrations Runtime Storage
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+
+# 5. File Uploads & Local Storage
+uploads/
+
+# 6. Logs & Debug Artifacts
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# 7. Operating System Files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# 8. Editor & IDE Configurations
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

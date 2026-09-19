@@ -1,0 +1,214 @@
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id              String             @id @default(uuid())
+  email           String             @unique
+  passwordHash    String?
+  googleId        String?            @unique
+  fullName        String
+  studentId       String?            @unique
+  department      String?            // CSE, ECE, EEE, MECH, CIVIL, etc.
+  year            String?            // 1st Year, 2nd Year, 3rd Year, 4th Year, Graduate
+  avatarUrl       String?
+  role            String             @default("STUDENT") // STUDENT | ADMIN
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  createdProjects Project[]          @relation("ProjectCreator")
+  memberships     ProjectMembership[]
+  assignedTasks   Task[]             @relation("TaskAssignee")
+  createdTasks    Task[]             @relation("TaskCreator")
+  taskComments    TaskComment[]
+  uploadedDocs    Document[]
+  sentInvites     Invitation[]       @relation("InvitationSender")
+  receivedInvites Invitation[]       @relation("InvitationReceiver")
+  notifications   Notification[]
+  activities      Activity[]
+  settings        UserSettings?
+}
+
+model UserSettings {
+  id                     String   @id @default(uuid())
+  userId                 String   @unique
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emailNotifications     Boolean  @default(true)
+  taskAssignedNotify     Boolean  @default(true)
+  invitationNotify       Boolean  @default(true)
+  deadlineReminderNotify Boolean  @default(true)
+  projectUpdateNotify    Boolean  @default(true)
+  compactMode            Boolean  @default(false)
+}
+
+model Project {
+  id              String             @id @default(uuid())
+  projectCode     String             @unique // e.g. PHX-1001
+  title           String
+  description     String
+  department      String
+  category        String             // AI/ML, Web, Mobile, IoT, Cybersecurity, Hardware, Cloud
+  status          String             @default("PENDING_APPROVAL") // DRAFT, PENDING_APPROVAL, ACTIVE, ON_HOLD, COMPLETED, REJECTED, OVERDUE
+  health          String             @default("HEALTHY") // HEALTHY, AT_RISK, OVERDUE
+  progress        Int                @default(0) // 0 - 100
+  startDate       DateTime
+  endDate         DateTime
+  technologies    String             // comma-separated tags
+  objectives      String?
+  repoUrl         String?
+  demoUrl         String?
+  rejectionReason String?
+  completedAt     DateTime?
+  creatorId       String
+  creator         User               @relation("ProjectCreator", fields: [creatorId], references: [id])
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  team            Team?
+  memberships     ProjectMembership[]
+  tasks           Task[]
+  milestones      Milestone[]
+  documents       Document[]
+  invitations     Invitation[]
+  activities      Activity[]
+  showcase        ShowcaseProject?
+}
+
+model Team {
+  id          String   @id @default(uuid())
+  name        String
+  projectId   String   @unique
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ProjectMembership {
+  id        String      @id @default(uuid())
+  projectId String
+  project   Project     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role      String      @default("MEMBER") // LEADER | MEMBER
+  joinedAt  DateTime    @default(now())
+
+  @@unique([projectId, userId])
+}
+
+model Task {
+  id          String        @id @default(uuid())
+  taskCode    String?       // e.g. PHX-1001-1
+  title       String
+  description String?
+  status      String        @default("TODO") // TODO, IN_PROGRESS, IN_REVIEW, COMPLETED
+  priority    String        @default("MEDIUM") // LOW, MEDIUM, HIGH, URGENT
+  dueDate     DateTime?
+  labels      String?       // comma-separated
+  projectId   String
+  project     Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  creatorId   String
+  creator     User          @relation("TaskCreator", fields: [creatorId], references: [id])
+  assigneeId  String?
+  assignee    User?         @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  completedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  comments    TaskComment[]
+}
+
+model TaskComment {
+  id        String   @id @default(uuid())
+  taskId    String
+  task      Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  content   String
+  createdAt DateTime @default(now())
+}
+
+model Milestone {
+  id             String    @id @default(uuid())
+  projectId      String
+  project        Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  name           String
+  description    String?
+  deadline       DateTime
+  status         String    @default("UPCOMING") // UPCOMING, IN_PROGRESS, COMPLETED, OVERDUE
+  progress       Int       @default(0)
+  completionDate DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Document {
+  id          String   @id @default(uuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  fileName    String
+  filePath    String
+  fileSize    Int
+  fileType    String
+  category    String   // Proposal, SRS, Reports, Presentations, Research, Testing Documents, Final Documentation, Other
+  version     Int      @default(1)
+  uploaderId  String
+  uploader    User     @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+  createdAt   DateTime @default(now())
+}
+
+model Invitation {
+  id           String   @id @default(uuid())
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  inviterId    String
+  inviter      User     @relation("InvitationSender", fields: [inviterId], references: [id], onDelete: Cascade)
+  inviteeEmail String
+  inviteeId    String?
+  invitee      User?    @relation("InvitationReceiver", fields: [inviteeId], references: [id], onDelete: SetNull)
+  role         String   @default("MEMBER")
+  status       String   @default("PENDING") // PENDING, ACCEPTED, DECLINED, EXPIRED
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   // TASK_ASSIGNED, TASK_COMPLETED, INVITATION_RECEIVED, INVITATION_ACCEPTED, etc.
+  title     String
+  message   String
+  link      String?
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model Activity {
+  id        String   @id @default(uuid())
+  projectId String?
+  project   Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  action    String   // PROJECT_CREATED, TASK_COMPLETED, MEMBER_JOINED, etc.
+  details   String
+  createdAt DateTime @default(now())
+}
+
+model ShowcaseProject {
+  id         String   @id @default(uuid())
+  projectId  String   @unique
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  coverImage String?
+  featured   Boolean  @default(false)
+  approved   Boolean  @default(true)
+  videoUrl   String?
+  highlights String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
