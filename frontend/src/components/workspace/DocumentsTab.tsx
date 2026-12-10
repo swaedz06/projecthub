@@ -104,8 +104,22 @@ export const DocumentsTab: React.FC<DocumentsTabProps> = ({
     }
   };
 
-  const handleDownload = (doc: Document) => {
-    window.open(`/api/documents/${doc.id}/download`, '_blank');
+  const handleDownload = async (doc: Document) => {
+    try {
+      const res = await api.get(`/documents/${doc.id}/download`, {
+        responseType: 'blob',
+      });
+      const blobUrl = window.URL.createObjectURL(new Blob([res.data]));
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.setAttribute('download', doc.fileName || doc.title);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(blobUrl);
+    } catch (err: any) {
+      error(err.response?.data?.message || 'Failed to download document.');
+    }
   };
 
   const handleDelete = async (doc: Document) => {

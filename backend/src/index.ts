@@ -17,6 +17,11 @@ import userRoutes from './routes/userRoutes.js';
 
 const app = express();
 
+if (config.isProduction && !config.jwtSecret) {
+  console.error('[ProjectHub Fatal]: JWT_SECRET must be set in production.');
+  process.exit(1);
+}
+
 // Restricted CORS configuration
 const allowedOriginsSet = new Set(config.allowedOrigins);
 if (!config.isProduction) {

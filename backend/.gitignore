@@ -16,11 +16,14 @@ build/
 
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 *.sqlite-journal
 
-uploads/
+uploads/*
+!uploads/.gitkeep
 logs/
 *.log
 .DS_Store

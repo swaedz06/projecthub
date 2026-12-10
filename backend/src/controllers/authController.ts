@@ -190,6 +190,10 @@ export async function googleAuth(req: Request, res: Response): Promise<void> {
         return;
       }
     } else {
+      if (config.isProduction) {
+        res.status(503).json({ message: 'Google OAuth is not configured on this server.' });
+        return;
+      }
       // In development when GOOGLE_CLIENT_ID is not configured in .env, decode the JWT payload for local testing
       const decoded: any = jwt.decode(credential);
       if (decoded && decoded.email) {
@@ -301,6 +305,10 @@ export async function adminLogin(req: Request, res: Response): Promise<void> {
           return;
         }
       } else {
+        if (config.isProduction) {
+          res.status(503).json({ message: 'Google OAuth is not configured on this server.' });
+          return;
+        }
         const decoded: any = jwt.decode(credential);
         if (decoded && decoded.email) {
           verifiedEmail = decoded.email.toLowerCase().trim();

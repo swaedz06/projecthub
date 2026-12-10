@@ -2,45 +2,53 @@
 
 **Build. Collaborate. Track. Showcase.**
 
-ProjectHub is an enterprise-grade college project lifecycle management and collaboration platform engineered with a dark technical SaaS aesthetic (inspired by Linear and GitHub Projects). It connects students proposing and executing academic projects with faculty administrators overseeing curriculum deliverables, team composition, proposal approvals, and institutional analytics.
+ProjectHub is a full-stack academic project lifecycle management and collaboration platform built by [@swaedz06](https://github.com/swaedz06). It provides a student workspace for proposing projects, managing Kanban tasks, tracking milestones, collaborating with teammates, uploading deliverables, and publishing completed work to an Innovation Showcase, alongside an administrator portal for proposal review, team oversight, and analytics.
 
 ---
 
-## Key Features
+## Verified Features
 
-### 🎓 Student Workspace
-- **Project Lifecycle Engine**: Automatic assignment of sequential project codes (`PHX-1001`, `PHX-1002`), dynamic progress calculation, and automated health monitoring (`HEALTHY`, `AT_RISK`, `OVERDUE`).
-- **Interactive Kanban Board**: 4-column board (`TODO`, `IN_PROGRESS`, `IN_REVIEW`, `COMPLETED`) with drag-and-drop state persistence, priority badges, assignee avatars, and comment threads.
-- **Phase-Gate Milestones**: Establish semester checkpoints, evaluation dates, and phase progress percentages.
-- **Visual Project Timeline**: Chronological audit trail tracking team creations, task completions, and document uploads.
-- **Document Management**: Persistent storage abstraction (Local disk or AWS S3 / Cloudflare R2 / MinIO) with **50 MB** limits, strict MIME validation, and academic deliverable categorization (`Proposal`, `SRS`, `Reports`, `Presentations`, `Research`, `Testing Documents`, `Final Documentation`).
-- **Team & Invitations**: Project leaders can invite student collaborators by college email, triggering in-app alerts and optional Nodemailer SMTP emails.
-- **Notification Center**: Dynamic unread counter, filterable notification categories, and one-click "Mark All as Read".
-- **Innovation Showcase**: Public gallery for peer-reviewed and completed college projects with category tags, demo links, and video URLs.
-- **Global Command Palette**: Instant navigation across projects, tasks, teams, and students using `Ctrl + K`.
+### Student Portal
+- **Email/Password Authentication**: Student registration, login, JWT session verification, password changes, and an instant demo student login button (`student@projecthub.edu` / `password123`).
+- **Project Lifecycle & Health Tracking**: Create project proposals with sequential codes (`PHX-1001`, `PHX-1002`, ...), filter/sort projects, and compute project progress and health (`HEALTHY`, `AT_RISK`, `OVERDUE`) from tasks and milestones.
+- **Kanban Task Board**: 4-column drag-and-drop board (`TODO`, `IN_PROGRESS`, `IN_REVIEW`, `COMPLETED`) using `@hello-pangea/dnd`, with priorities, due dates, labels, assignees, and task comments.
+- **Milestones & Timeline**: Create, update, complete, and delete phase milestones, plus a chronological project activity timeline.
+- **Document Deliverables (Local Disk)**: Upload, list, download, and delete project files (up to 50 MB, MIME-filtered via Multer) stored locally in `backend/uploads/` and categorized (`Proposal`, `SRS`, `Reports`, `Presentations`, `Research`, `Testing Documents`, `Final Documentation`, `Other`).
+- **Team & Invitations**: Invite teammates by email, accept/decline invitations (`/invitations`), remove members, and view member task completion metrics.
+- **Notifications & Preferences**: In-app notifications with unread counter and "Mark all read", plus persistent user notification settings.
+- **Innovation Showcase**: Submit completed projects with cover image URL, video URL, and highlights, and browse/filter published showcase projects.
+- **Global Command Palette (`Ctrl + K`)**: Quick search across accessible projects, tasks, teams, and students.
 
-### 🛡️ Administrator Portal (`/admin/*`)
-- **Strict Server-Side Allowlist**: Administrator access is cryptographically restricted to Google identities matching the configured `ADMIN_EMAILS` environment allowlist. Direct simulated login is strictly disabled in production.
-- **Institutional Dashboard**: 6 real-time metrics (Total Students, Total Projects, Active Projects, Completed Projects, Pending Approvals, Overdue Projects).
-- **Project Approval Queue**: Review student project proposals with one-click **Approve** (sets status to `ACTIVE`) or **Reject with Reason** (records required modifications and alerts the student leader).
-- **Student Directory**: Inspect student profiles, department affiliations, academic year, and project participation counts.
-- **Team Oversight**: Centralized directory of all student team rosters, designated leaders, and member task execution ratios.
-- **Institutional Analytics**: Dark-themed Recharts visualizations for department volume, lifecycle status distribution, technical domain breakdown, and proposal vs. completion velocity.
-- **Showcase Moderation**: Review published entries, grant **Featured** recognition, or revoke entries.
-- **College Audit Trail**: Live log of all actions taken across the college platform.
+### Administrator Portal (`/admin/*`)
+- **Allowlist-Gated Admin Access**: Backend `requireAdmin` middleware checks both `role === 'ADMIN'` and membership in the `ADMIN_EMAILS` environment allowlist.
+- **Dashboard KPIs**: Real-time counts for students, total/active/completed projects, pending approvals, and overdue projects.
+- **Proposal Approval Queue**: Approve proposals (`ACTIVE`) or reject with a reason (`REJECTED`), automatically logging activity and notifying the project creator.
+- **Directories & Oversight**: Browse the student directory, team rosters with task completion stats, and global college activity logs.
+- **Institutional Analytics**: Interactive Recharts charts for department volume, status distribution, category breakdown, and creation vs. completion timeline.
+- **Showcase Moderation**: Feature, unfeature, or remove completed projects from the showcase gallery.
 
 ---
 
-## Tech Stack
+## Incomplete Features & Known Limitations
 
-| Layer | Technologies |
+The following areas are currently incomplete, stubbed, or limited to local development:
+
+- **Cloud Object Storage (`STORAGE_TYPE=s3`)**: `S3StorageProvider` in `backend/src/services/storageService.ts` is a stub (`@aws-sdk/client-s3` is not installed and no actual S3 upload/download SDK calls are implemented). Use `STORAGE_TYPE=local` for working file storage.
+- **Forgot Password Flow**: `frontend/src/pages/auth/ForgotPasswordPage.tsx` displays a confirmation message on submit without calling any backend password-reset endpoint or sending reset emails.
+- **Google OAuth Frontend Integration**: The backend exposes `/api/auth/google/url`, `/api/auth/google/callback`, `/api/auth/google`, and `/api/auth/admin-login`, but the frontend login pages (`LoginPage.tsx` and `AdminLoginPage.tsx`) are not wired to Google Identity Services or the OAuth redirect flow (student Google login sends a placeholder string and admin login uses a local-dev email allowlist check that is blocked when `NODE_ENV=production`).
+- **Admin Settings Page**: `/admin/settings` (`AdminSettingsPage.tsx`) renders static architecture status cards rather than live backend configuration or editable settings.
+- **Email & Deadline Automation**: `UserSettings` stores `compactMode` and `deadlineReminderNotify`, but there is no compact UI layout toggle or automated background scheduler generating deadline reminder notifications. SMTP emails require valid `EMAIL_USER` and `EMAIL_PASSWORD` values; otherwise, `emailService.ts` skips SMTP delivery and relies on in-app notifications.
+
+---
+
+## Technology Stack
+
+| Layer | Verified Technologies |
 |---|---|
-| **Frontend** | React 18, TypeScript, Vite, Tailwind CSS, React Router DOM, Lucide React, Recharts, @hello-pangea/dnd |
-| **Backend** | Node.js (v18+ / v22+), Express, TypeScript, REST API |
-| **Database** | Prisma ORM, PostgreSQL (production) with SQLite support for zero-dependency local development |
-| **Auth** | JWT (`jsonwebtoken`), `bcryptjs` password hashing, Google OAuth 2.0 (`google-auth-library`) |
-| **File Handling** | Pluggable `StorageProvider` (Local disk or AWS S3 / R2 / MinIO, 50 MB limit, strict MIME filter) |
-| **Email** | Nodemailer with Gmail SMTP / App Password support and automatic in-app notification fallback |
+| **Frontend** | React 18, TypeScript, Vite 6, Tailwind CSS 3, React Router DOM 6, Axios, Lucide React, Recharts, `@hello-pangea/dnd` |
+| **Backend** | Node.js, Express 4, TypeScript, TSX, Prisma ORM 5, `jsonwebtoken`, `bcryptjs`, `google-auth-library`, Multer, Nodemailer, CORS, `dotenv` |
+| **Database** | SQLite (`file:./dev.db`) for local development via Prisma, with PostgreSQL support (`backend/prisma/migrations/0_init/migration.sql` and `backend/scripts/prepare-db.js`) |
+| **Tooling** | `concurrently` (root dev orchestration) |
 
 ---
 
@@ -50,344 +58,139 @@ ProjectHub is an enterprise-grade college project lifecycle management and colla
 ProjectHub/
 ├── backend/
 │   ├── prisma/
-│   │   ├── schema.prisma            # Relational models (PostgreSQL & SQLite compatible)
-│   │   ├── migrations/0_init/       # Production PostgreSQL DDL migrations
-│   │   └── seed.ts                  # Realistic college seed data (5 projects across CSE, ECE, EEE)
+│   │   ├── migrations/0_init/       # PostgreSQL initial SQL migration
+│   │   ├── schema.prisma            # Prisma data model
+│   │   └── seed.ts                  # Demo seed script (users, 5 sample projects)
 │   ├── scripts/
-│   │   ├── prepare-db.js            # Dynamic provider switch based on DATABASE_URL
-│   │   └── db-setup.js              # Master database setup (generate, migrate/push, seed)
+│   │   ├── prepare-db.js            # Switches Prisma provider (sqlite / postgresql) from DATABASE_URL
+│   │   └── db-setup.js              # Runs prepare-db, prisma generate, push/migrate, and seed
 │   ├── src/
-│   │   ├── config/                  # Environment variables & constants
+│   │   ├── config/                  # Environment configuration
 │   │   ├── controllers/             # Express route handlers
-│   │   ├── middleware/              # requireAuth, requireAdmin (allowlist), upload (Multer)
-│   │   ├── routes/                  # REST API routers
-│   │   ├── services/                # Email, Activity, Notification, and Storage services
-│   │   ├── utils/                   # Project code generator & Health/Progress recalculator
-│   │   ├── index.ts                 # Server entry point (0.0.0.0 host binding, /health, CORS)
+│   │   ├── middleware/              # Auth guards & Multer upload config
+│   │   ├── routes/                  # REST API route definitions
+│   │   ├── services/                # Activity, notification, email, and storage services
+│   │   ├── utils/                   # Project/task code generator & progress/health calculator
+│   │   ├── index.ts                 # Express server entry point
 │   │   └── prisma.ts                # Prisma client singleton
-│   ├── test-e2e-workflow.ts         # 30-step end-to-end verification suite
-│   ├── tsconfig.json
-│   └── package.json
-│
+│   ├── uploads/                     # Local upload directory (gitignored except .gitkeep)
+│   ├── test-workflow.ts             # Integration workflow script (mutates local DB)
+│   ├── test-e2e-workflow.ts         # End-to-end API verification script
+│   ├── .env.example
+│   ├── package.json
+│   └── tsconfig.json
 ├── frontend/
 │   ├── src/
 │   │   ├── components/
-│   │   │   ├── common/              # Navbar, Sidebar, AdminSidebar, Badge, Button, Input, Modal, Palette
-│   │   │   └── workspace/           # KanbanTab, TaskModal, MilestonesTab, DocumentsTab, TeamTab, OverviewTab
+│   │   │   ├── common/              # Navbar, Sidebars, CommandPalette, Modal, UI primitives
+│   │   │   └── workspace/           # OverviewTab, KanbanTab, MilestonesTab, DocumentsTab, TeamTab, TimelineTab
 │   │   ├── contexts/                # AuthContext, ToastContext
-│   │   ├── layouts/                 # StudentLayout, AdminLayout, AuthLayout
+│   │   ├── layouts/                 # AuthLayout, StudentLayout, AdminLayout
 │   │   ├── pages/
-│   │   │   ├── auth/                # LoginPage, RegisterPage, AdminLoginPage, ForgotPasswordPage
-│   │   │   ├── student/             # Dashboard, Projects, CreateProject, ProjectWorkspace, Invitations, Showcase, Profile, Settings
-│   │   │   └── admin/               # AdminDashboard, AdminProjects, AdminApprovals, AdminStudents, AdminTeams, AdminAnalytics, AdminShowcase, AdminActivity, AdminSettings
-│   │   ├── services/                # Axios client with interceptors & configurable VITE_API_URL
-│   │   ├── types/                   # Domain TypeScript interfaces
-│   │   ├── vite-env.d.ts            # Vite TypeScript client declarations
-│   │   ├── App.tsx                  # Route declarations
-│   │   └── index.css                # Dark technical design tokens
+│   │   │   ├── auth/                # Login, Register, AdminLogin, ForgotPassword
+│   │   │   ├── student/             # Dashboard, Projects, Workspace, Invitations, Notifications, Showcase, Profile, Settings
+│   │   │   └── admin/               # Dashboard, Projects, Approvals, Students, Teams, Analytics, Showcase, Activity, Settings
+│   │   ├── services/                # Axios API client
+│   │   ├── types/                   # TypeScript domain interfaces
+│   │   ├── App.tsx
+│   │   ├── index.css
+│   │   └── main.tsx
+│   ├── .env.example
+│   ├── index.html
+│   ├── package.json
 │   ├── tailwind.config.js
-│   ├── vite.config.ts
-│   └── package.json
-│
-├── .env.example                     # Root production environment variables template
-├── package.json                     # Root concurrent runner & build orchestrator
-└── README.md
+│   └── vite.config.ts
+├── .env.example                     # Root environment template
+├── .gitignore
+└── package.json                     # Root scripts (dev, build, db:setup, db:seed)
 ```
 
 ---
 
-## Environment Variables Reference
+## Setup & Installation
 
-Create a `.env` file in `backend/.env` (and optionally in root). Use the template below:
-
-```env
-# Server Configuration
-PORT=5000
-HOST=0.0.0.0
-NODE_ENV=production
-
-# Frontend URL (For CORS origin matching and email invitation links; comma-separated if multiple)
-FRONTEND_URL=http://localhost:5173
-
-# Database Configuration
-# Local dev: DATABASE_URL="file:./dev.db"
-# Production: DATABASE_URL="postgresql://USER:PASSWORD@HOST:5432/projecthub?schema=public"
-DATABASE_URL="file:./dev.db"
-
-# Authentication Secrets (Strong random 64-character secret)
-JWT_SECRET=your-secure-random-jwt-secret-string
-
-# Google OAuth 2.0 Credentials
-GOOGLE_CLIENT_ID=
-GOOGLE_CLIENT_SECRET=
-GOOGLE_CALLBACK_URL=http://localhost:5000/api/auth/google/callback
-
-# Administrator Allowlist (Comma-separated verified Google email addresses permitted for admin access)
-ADMIN_EMAILS=admin@projecthub.edu,faculty.lead@projecthub.edu
-
-# Storage Configuration (local | s3)
-STORAGE_TYPE=local
-UPLOAD_DIR=uploads
-
-# Cloud Storage Settings (required if STORAGE_TYPE=s3)
-S3_BUCKET=
-S3_REGION=us-east-1
-S3_ENDPOINT=
-S3_ACCESS_KEY_ID=
-S3_SECRET_ACCESS_KEY=
-
-# SMTP Email Configuration (Nodemailer)
-EMAIL_HOST=smtp.gmail.com
-EMAIL_PORT=587
-EMAIL_USER=
-EMAIL_PASSWORD=
-EMAIL_FROM="ProjectHub <no-reply@projecthub.edu>"
-```
-
-For decoupled frontend deployments (e.g. Vercel), set in `frontend/.env`:
-```env
-VITE_API_URL=https://api.your-production-domain.com
-```
-
----
-
-## Local Development Quick Start
+### Prerequisites
+- Node.js v18+ (tested with Node.js v22+)
+- npm
 
 ### 1. Install Dependencies
-In the root directory, install all dependencies:
+Install dependencies in the root, backend, and frontend directories:
+
 ```bash
 npm install
 npm --prefix backend install
 npm --prefix frontend install
 ```
 
-### 2. Configure Environment
-Copy the `.env.example` template:
+### 2. Configure Environment Variables
+Copy the backend environment template to `backend/.env`:
+
 ```bash
-cp .env.example backend/.env
+cp backend/.env.example backend/.env
 ```
 
-### 3. Initialize & Seed Database
-Run the automated database setup command:
+Set a `JWT_SECRET` in `backend/.env` (required when `NODE_ENV=production`). Optional frontend overrides can be placed in `frontend/.env` using `frontend/.env.example` (`VITE_API_URL`, defaulting to Vite's `/api` proxy in development).
+
+### 3. Initialize & Seed the Database
+From the repository root:
+
 ```bash
 npm run db:setup
 ```
-This automatically detects your database provider (SQLite or PostgreSQL), generates the Prisma client, runs schema sync, and seeds demo accounts with 5 academic projects.
 
-### 4. Start Development Servers
-Run both backend and frontend concurrently:
+This configures the Prisma provider from `DATABASE_URL` (`file:./dev.db` for SQLite by default), generates the Prisma client, pushes the schema, and seeds demo accounts and sample projects.
+
+### 4. Run in Development
+Start both backend (`http://localhost:5000`) and frontend (`http://localhost:5173`) concurrently:
+
 ```bash
 npm run dev
 ```
 
-- **Frontend App**: `http://localhost:5173`
-- **Backend API**: `http://localhost:5000/api`
-- **Production Health Endpoint**: `http://localhost:5000/health` (Responds `{ "status": "ok" }`)
-
----
-
-## Pre-Configured Demo Accounts
-
-| Portal | Email | Password | Access Level |
-|---|---|---|---|
-| **Student Portal** | `student@projecthub.edu` | `password123` | Full student workspace, projects, Kanban, documents |
-| **Student Collab** | `alex.chen@college.edu` | `password123` | Team lead on AI Sign Language project |
-| **Administrator** | `admin@projecthub.edu` | `password123` | Full institutional oversight authorized by `ADMIN_EMAILS` |
-
-Both login screens (`/login` and `/admin/login`) feature **one-click instant demo buttons** for rapid evaluation.
-
----
-
-## Prisma Commands
-
-The platform provides unified Prisma commands across both SQLite and PostgreSQL:
+Or run them in separate terminals:
 
 ```bash
-# Generate Prisma Client (automatically configures datasource provider from DATABASE_URL)
-npm run db:generate
-
-# Deploy production migrations to PostgreSQL
-npm run db:migrate
-
-# Seed database with college accounts and sample projects
-npm run db:seed
-
-# Complete fresh database initialization (generate + migrate/push + seed)
-npm run db:setup
+npm --prefix backend run dev
+npm --prefix frontend run dev
 ```
 
----
-
-## Google OAuth 2.0 Setup
-
-ProjectHub supports both Google Identity Services (one-tap / credential button) and standard OAuth2 authorization code redirect flows.
-
-### 1. Create Google Cloud Project
-1. Open [Google Cloud Console](https://console.cloud.google.com/).
-2. Create a new project named **ProjectHub**.
-
-### 2. Configure OAuth Consent Screen
-1. Navigate to **APIs & Services** &rarr; **OAuth consent screen**.
-2. Select **External** (or Internal for Google Workspace institutional domains).
-3. Set App Name to `ProjectHub` and support email.
-4. Under Scopes, add `openid`, `email`, and `profile`.
-
-### 3. Create OAuth 2.0 Credentials
-1. Go to **APIs & Services** &rarr; **Credentials** &rarr; **Create Credentials** &rarr; **OAuth Client ID**.
-2. Application Type: **Web application**.
-3. **Authorized JavaScript origins**:
-   - Development: `http://localhost:5173`, `http://localhost:5000`
-   - Production: `https://your-frontend-domain.com`, `https://api.your-domain.com`
-4. **Authorized redirect URIs**:
-   - Development: `http://localhost:5000/api/auth/google/callback`
-   - Production: `https://api.your-domain.com/api/auth/google/callback`
-
-### 4. Configure Backend Keys
-Add credentials to `backend/.env`:
-```env
-GOOGLE_CLIENT_ID="YOUR_CLIENT_ID.apps.googleusercontent.com"
-GOOGLE_CLIENT_SECRET="YOUR_CLIENT_SECRET"
-GOOGLE_CALLBACK_URL="https://api.your-domain.com/api/auth/google/callback"
-```
-
-### 5. Configure Administrator Access
-Add authorized Google emails to `ADMIN_EMAILS`:
-```env
-ADMIN_EMAILS="dean.engineering@college.edu,admin@projecthub.edu"
-```
-When signing in at `/admin/login`, Google verifies identity cryptographically and ensures the email exists in `ADMIN_EMAILS`. Direct bypass is forbidden in production.
-
----
-
-## Production Deployment Guide
-
-### 1. PostgreSQL Database Provisioning
-ProjectHub requires PostgreSQL in production. Compatible with:
-- **Supabase**
-- **Neon**
-- **AWS RDS / Aurora**
-- **Railway PostgreSQL**
-- **Self-Hosted PostgreSQL**
-
-Obtain your connection string and configure `DATABASE_URL`:
-```env
-DATABASE_URL="postgresql://postgres:PASSWORD@ep-proj-123.us-east-2.aws.neon.tech/projecthub?sslmode=require"
-```
-
-Run migrations against your production database:
-```bash
-npm run db:migrate --prefix backend
-npm run db:seed --prefix backend
-```
-
----
-
-### 2. Backend Deployment (Render / Railway / Fly.io / AWS ECS)
-
-#### Build Command
-```bash
-npm run build --prefix backend
-```
-
-#### Start Command
-```bash
-node backend/dist/index.js
-```
-
-#### Environment Variables on Server
-| Variable | Value |
-|---|---|
-| `NODE_ENV` | `production` |
-| `PORT` | `5000` (or injected by host) |
-| `HOST` | `0.0.0.0` |
-| `DATABASE_URL` | `postgresql://...` |
-| `FRONTEND_URL` | `https://your-frontend.vercel.app` |
-| `JWT_SECRET` | Strong 64-character random string |
-| `ADMIN_EMAILS` | Comma-separated admin Gmails |
-| `STORAGE_TYPE` | `s3` (or `local` with persistent volume) |
-| `GOOGLE_CALLBACK_URL`| `https://api.your-domain.com/api/auth/google/callback` |
-
-#### Health Check
-Configure host container health check to:
-```text
-GET /health
-```
-Expected response: HTTP 200 `{ "status": "ok" }`.
-
----
-
-### 3. Frontend Deployment (Vercel / Netlify / Cloudflare Pages)
-
-#### Root Directory
-Set project root to `frontend/`.
-
-#### Build Command
+### 5. Build for Production
 ```bash
 npm run build
 ```
 
-#### Output Directory
-`dist`
+---
 
-#### Environment Variables in Frontend Host
-```env
-VITE_API_URL=https://api.your-domain.com
-```
+## Demo Accounts (Seeded Locally)
 
-#### SPA Routing Fallback
-Ensure client-side routing fallback is enabled:
-- **Vercel**: Handled automatically or add `vercel.json` rewrites `[{"source": "/(.*)", "destination": "/index.html"}]`.
-- **Netlify**: Create `frontend/public/_redirects` with `/* /index.html 200`.
+After running `npm run db:setup` (or `npm run db:seed`), the following seeded accounts are available for local evaluation:
+
+| Role | Email | Password | Notes |
+|---|---|---|---|
+| **Student** | `student@projecthub.edu` | `password123` | One-click **Instant Demo** button on `/login` |
+| **Student** | `alex.chen@college.edu` | `password123` | Seeded student team lead |
+| **Admin** | `admin@projecthub.edu` | `password123` | Authorized in `ADMIN_EMAILS`; accessible via `/admin/login` in local dev (`NODE_ENV !== production`) |
 
 ---
 
-### 4. Cloud File Storage (AWS S3 / Cloudflare R2 / MinIO)
-For persistent uploads across serverless containers:
-1. Create an S3 or R2 bucket (e.g. `projecthub-production-assets`).
-2. Add bucket credentials to `backend/.env`:
-   ```env
-   STORAGE_TYPE=s3
-   S3_BUCKET=projecthub-production-assets
-   S3_REGION=us-east-1
-   S3_ACCESS_KEY_ID=AKIA...
-   S3_SECRET_ACCESS_KEY=...
-   ```
-3. Uploads maintain strict 50 MB validation and MIME filtering with persistent cloud availability.
+## Testing & Verification
 
----
-
-## Testing & Workflow Verification
-
-Run the comprehensive 30-step end-to-end verification script:
+With the backend server running on `http://localhost:5000`, you can run the API verification scripts from `backend/`:
 
 ```bash
-# In the backend directory:
 npx tsx test-e2e-workflow.ts
 ```
 
-Output:
-```text
-🚀 Starting Complete End-to-End Workflow Verification for ProjectHub...
-  ✅ GET /health responds with { status: "ok" }
-  ✅ Student logged in successfully
-  ✅ Projects retrieved for dashboard
-  ✅ User activity retrieved without 403 error
-  ✅ Workspace loaded successfully
-  ✅ Project tasks retrieved
-  ✅ Task moved to IN_PROGRESS column
-  ✅ Team composition and members retrieved
-  ✅ Showcase gallery retrieved
-  ✅ Unauthorized email was rejected with HTTP 403
-  ✅ Authorized administrator authenticated
-  ✅ Admin dashboard KPIs retrieved
-  ✅ Institutional analytics computed
-==========================================
-🏁 E2E VERIFICATION FINISHED: 30 PASSED, 0 FAILED
-==========================================
-```
+`test-workflow.ts` is also available in `backend/` to test project creation, tasks, comments, milestones, document upload, invitations, admin review, analytics, showcase, and search (note that it creates new records in the database on each run).
+
+---
+
+## Screenshots
+
+No screenshots are currently included in this repository.
 
 ---
 
 ## License
 
-Created for academic research and college project collaboration. Open source under the MIT License.
+MIT License.

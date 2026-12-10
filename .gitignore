@@ -13,12 +13,17 @@ client_secret.json
 *.cert
 *.pfx
 
-# 2. Dependencies
+# 2. Dependencies & Virtual Environments
 node_modules/
 .pnp
 .pnp.js
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
 
-# 3. Production Builds & Compiled Output
+# 3. Production Builds, Caches & Test Output
 dist/
 build/
 .cache/
@@ -26,16 +31,21 @@ build/
 .tmp/
 *.tsbuildinfo
 .eslintcache
+coverage/
+.nyc_output/
 
-# 4. Databases & Migrations Runtime Storage
+# 4. Databases & Runtime Storage
 *.db
 *.db-journal
+*.db-shm
+*.db-wal
 *.sqlite
 *.sqlite3
 *.sqlite-journal
 
 # 5. File Uploads & Local Storage
-uploads/
+uploads/*
+!uploads/.gitkeep
 
 # 6. Logs & Debug Artifacts
 logs/
